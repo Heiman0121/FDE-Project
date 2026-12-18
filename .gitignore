@@ -112,6 +112,22 @@ dist
 # TernJS port file
 .tern-port
 
+# Local runtime data and generated artifacts
+/data/
+screenshots/
+temp_*
+/reports/codex-runs/
+/graphify-out/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Machine-local skill links and generated Claude context
+.agents/skills/developing-with-streamlit
+.claude/skills/developing-with-streamlit
+/.claude/claude-mem-context.generated.md
+
 # Northbank build, local sandbox and test files
 /out/
 /.data/
