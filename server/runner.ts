@@ -1,0 +1,61 @@
+import { active, lock } from "./db";
+import { escalate, investigate, review, type Purchase } from "./domain";
+import { advance } from "./worker";
+import { livePlan } from "./live";
+import { replay } from "./recordings";
+export const wait =
+  Math.max(0, Number(process.env.DETECTION_SECONDS || 30)) * 1000;
+async function complete(token: string, id: string, item: Purchase) {
+  const result = await livePlan(item).catch(() => null);
+  await lock(token, (r) => {
+    const p = r.items.find((x) => x.id === item.id);
+    if (
+      r.id !== id ||
+      !r.live ||
+      !p ||
+      p.state !== "Investigating" ||
+      p.lease !== item.lease ||
+      JSON.stringify(p.records) !== JSON.stringify(item.records)
+    )
+      return;
+    if (result) review(p, result);
+    else escalate(p, "Live investigation unavailable. No action taken.");
+  });
+}
+async function tick() {
+  for (const token of await active()) {
+    const tasks = await lock(token, (r) => {
+      const queue: { id: string; item: Purchase }[] = [];
+      for (const p of r.items) {
+        if (
+          p.paidAt &&
+          p.state === "Processing" &&
+          Date.now() - p.paidAt >= wait
+        )
+          investigate(p);
+        if (p.state === "Investigating") {
+          if (!r.live) review(p, replay(p));
+          else if (!p.lease || Date.now() > p.lease) {
+            p.lease = Date.now() + 75000;
+            queue.push({ id: r.id, item: structuredClone(p) });
+          }
+        } else if (p.job?.status === "running") advance(p);
+      }
+      return queue;
+    }).catch(() => {
+      console.error("Worker transition failed. Progress preserved.");
+    });
+    for (const t of tasks || [])
+      void complete(token, t.id, t.item).catch(() =>
+        console.error("Investigation interrupted"),
+      );
+  }
+}
+export async function startWorker() {
+  try {
+    await tick();
+  } catch {
+    console.error("Worker storage unavailable");
+  }
+  setTimeout(startWorker, Number(process.env.TICK_MS || 950));
+}

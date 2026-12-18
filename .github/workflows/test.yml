@@ -1,0 +1,38 @@
+name: Recovery checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:ci@localhost:5432/postgres
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v6
+      - run: bun install --frozen-lockfile
+      - run: bun run build && bun run check
+      - run: cd engine && cargo fmt --check && cargo clippy -- -D warnings && cargo test
+      - run: cd agent && uv run --frozen pytest -q
+      - run: INCLUDE_RUST=1 bun test tests/workflow.test.ts
+      - run: bun tests/integration.ts && REVERT=1 bun tests/integration.ts
+      - run: bun tests/live.ts
+      - run: bun run playwright install --with-deps chromium
+      - run: bun run test:browser
+      - run: bun run bench
+      - run: DB_PASSWORD=ci docker compose config --quiet
+      - run: DB_PASSWORD=ci docker compose --profile live build

@@ -1,0 +1,31 @@
+FROM rust:1-bookworm AS rust
+WORKDIR /worker
+COPY engine/Cargo.* ./
+COPY engine/src ./src
+RUN cargo build --release --locked
+
+FROM oven/bun:1.3.11 AS bun
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+COPY app ./app
+COPY server ./server
+COPY next.config.mjs postcss.config.mjs tsconfig.json ./
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN bun run next build
+
+FROM bun AS web
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+COPY --from=rust /worker/target/release/recovery /usr/local/bin/recovery
+COPY --from=build /app/out ./out
+COPY --from=build /app/node_modules ./node_modules
+COPY server ./server
+COPY agent/results.json ./agent/results.json
+COPY package.json ./
+ENV HOST=0.0.0.0 ENGINE_PATH=/usr/local/bin/recovery
+USER bun
+EXPOSE 4317
+CMD ["bun","server/main.ts"]

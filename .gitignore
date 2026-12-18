@@ -111,3 +111,19 @@ dist
 
 # TernJS port file
 .tern-port
+
+# Northbank build, local sandbox and test files
+/out/
+/.data/
+/engine/target/
+.env*
+!.env.example
+.venv/
+.pytest_cache/
+test-results/
+playwright-report/
+*.sqlite*
+.DS_Store
+/output/
+.playwright-cli/
+.ruff_cache/

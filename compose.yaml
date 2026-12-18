@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: recovery
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD to a random hexadecimal value}
+      POSTGRES_DB: sandbox
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "recovery", "-d", "sandbox"]
+      interval: 3s
+      timeout: 4s
+      retries: 15
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:4317:4317"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://recovery:${DB_PASSWORD}@db:5432/sandbox
+      DETECTION_SECONDS: ${DETECTION_SECONDS:-30}
+      AGENT_URL: http://agent:8751
+      AGENT_KEY: ${AGENT_KEY:-}
+      PRESENTER_KEY: ${PRESENTER_KEY:-}
+      SECURE_COOKIE: ${SECURE_COOKIE:-0}
+    restart: unless-stopped
+  agent:
+    build: ./agent
+    profiles: [live]
+    volumes:
+      - budget:/budget
+    environment:
+      AGENT_KEY: ${AGENT_KEY:-}
+      DAILY_USD: ${DAILY_USD:-0}
+      PROVIDER: ${PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      OPENAI_INPUT_USD_MTOK: ${OPENAI_INPUT_USD_MTOK:-0}
+      OPENAI_OUTPUT_USD_MTOK: ${OPENAI_OUTPUT_USD_MTOK:-0}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      ANTHROPIC_INPUT_USD_MTOK: ${ANTHROPIC_INPUT_USD_MTOK:-0}
+      ANTHROPIC_OUTPUT_USD_MTOK: ${ANTHROPIC_OUTPUT_USD_MTOK:-0}
+volumes:
+  data:
+  budget:
