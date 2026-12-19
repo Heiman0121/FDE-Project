@@ -4,16 +4,15 @@
   "type": "module",
   "scripts": {
     "build": "next build apps/web && cargo build --manifest-path services/recovery/Cargo.toml --locked",
-    "start": "bun apps/web/server/main.ts",
+    "start": "NORTHBANK_ROOT=\"$PWD\" next start apps/web --hostname \"${HOST:-127.0.0.1}\" --port \"${PORT:-4317}\"",
     "check": "tsc --noEmit && tsc -p apps/web --noEmit",
     "test:browser": "playwright test",
     "bench": "bun apps/web/server/benchmark.ts",
-    "dev": "bun --watch apps/web/server/main.ts"
+    "dev": "NORTHBANK_ROOT=\"$PWD\" next dev apps/web --hostname \"${HOST:-127.0.0.1}\" --port \"${PORT:-4317}\""
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/bun": "^1.4.5",
-    "@types/express": "^5.0.6",
     "@types/node": "24",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

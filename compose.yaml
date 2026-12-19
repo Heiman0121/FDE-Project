@@ -27,6 +27,7 @@ services:
       AGENT_URL: http://agent:8751
       AGENT_KEY: ${AGENT_KEY:-}
       PRESENTER_KEY: ${PRESENTER_KEY:-}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
       SECURE_COOKIE: ${SECURE_COOKIE:-0}
     restart: unless-stopped
   agent:

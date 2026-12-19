@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import {
   classify,
   close,
@@ -91,8 +92,13 @@ export function tsStep(input: Input) {
   return input;
 }
 export function rustStep(input: Input): Input {
+  // Cargo and Docker supply this executable separately from the web bundle.
   const result = spawnSync(
-    process.env.ENGINE_PATH || "services/recovery/target/debug/recovery",
+    /* turbopackIgnore: true */ process.env.ENGINE_PATH ||
+      resolve(
+        process.env.NORTHBANK_ROOT || process.cwd(),
+        "services/recovery/target/debug/recovery",
+      ),
     [],
     {
       input: JSON.stringify(input),

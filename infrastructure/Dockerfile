@@ -17,17 +17,17 @@ COPY tsconfig.json ./
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN bun run next build apps/web
 
-FROM bun AS web
+FROM node:24-bookworm-slim AS web
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
 COPY --from=rust /worker/target/release/recovery /usr/local/bin/recovery
-COPY --from=build /app/apps/web/out ./apps/web/out
+COPY --from=build --chown=node:node /app/apps/web/.next ./apps/web/.next
 COPY --from=build /app/node_modules ./node_modules
-COPY apps/web/server ./apps/web/server
+COPY apps/web/package.json apps/web/next.config.mjs ./apps/web/
 COPY packages ./packages
 COPY services/investigator/results.json ./services/investigator/results.json
 COPY package.json ./
-ENV HOST=0.0.0.0 ENGINE_PATH=/usr/local/bin/recovery
-USER bun
+ENV NORTHBANK_ROOT=/app ENGINE_PATH=/usr/local/bin/recovery NEXT_TELEMETRY_DISABLED=1
+USER node
 EXPOSE 4317
-CMD ["bun","apps/web/server/main.ts"]
+CMD ["node","node_modules/next/dist/bin/next","start","apps/web","-H","0.0.0.0","-p","4317"]

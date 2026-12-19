@@ -6,6 +6,7 @@ const shared = randomUUID(),
   presenter = randomUUID();
 const env = {
   ...process.env,
+  NORTHBANK_ROOT: process.cwd(),
   AGENT_KEY: shared,
   PRESENTER_KEY: presenter,
   AGENT_URL: "http://127.0.0.1:8769",
@@ -15,11 +16,23 @@ const env = {
   DETECTION_SECONDS: "5",
   PORT: "4362",
 };
-const api = Bun.spawn(["bun", "apps/web/server/main.ts"], {
-  env,
-  stdout: "inherit",
-  stderr: "inherit",
-});
+const api = Bun.spawn(
+  [
+    "node",
+    "node_modules/next/dist/bin/next",
+    "start",
+    "apps/web",
+    "-H",
+    "127.0.0.1",
+    "-p",
+    "4362",
+  ],
+  {
+    env,
+    stdout: "inherit",
+    stderr: "inherit",
+  },
+);
 const model = Bun.spawn(
   ["uv", "run", "--frozen", "python", "../../tests/fake_provider.py"],
   { env, cwd: "services/investigator", stdout: "inherit", stderr: "inherit" },

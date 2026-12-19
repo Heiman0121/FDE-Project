@@ -7,20 +7,33 @@ import type { View } from "../apps/web/server/service";
 const dir = mkdtempSync(join(tmpdir(), "course-test-"));
 const url = "http://127.0.0.1:4357/api";
 function boot(engine = "rust") {
-  return Bun.spawn(["bun", "apps/web/server/main.ts"], {
-    env: {
-      ...process.env,
-      LOCAL_DB: dir,
-      PORT: "4357",
-      DETECTION_SECONDS: "1",
-      TICK_MS: "420",
-      ENGINE: engine,
-      PRESENTER_KEY: "",
-      AGENT_KEY: "",
+  return Bun.spawn(
+    [
+      "node",
+      "node_modules/next/dist/bin/next",
+      "start",
+      "apps/web",
+      "-H",
+      "127.0.0.1",
+      "-p",
+      "4357",
+    ],
+    {
+      env: {
+        ...process.env,
+        NORTHBANK_ROOT: process.cwd(),
+        LOCAL_DB: dir,
+        PORT: "4357",
+        DETECTION_SECONDS: "1",
+        TICK_MS: "420",
+        ENGINE: engine,
+        PRESENTER_KEY: "",
+        AGENT_KEY: "",
+      },
+      stdout: "inherit",
+      stderr: "inherit",
     },
-    stdout: "inherit",
-    stderr: "inherit",
-  });
+  );
 }
 async function until<T>(fn: () => Promise<T>, check: (v: T) => boolean) {
   for (let i = 0; i < 200; i++) {

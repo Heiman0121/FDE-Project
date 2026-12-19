@@ -3,8 +3,7 @@ import { escalate, investigate, review, type Purchase } from "./domain";
 import { advance } from "./worker";
 import { livePlan } from "./live";
 import { replay } from "./recordings";
-export const wait =
-  Math.max(0, Number(process.env.DETECTION_SECONDS || 30)) * 1000;
+import { wait } from "./timing";
 async function complete(token: string, id: string, item: Purchase) {
   const result = await livePlan(item).catch(() => null);
   await lock(token, (r) => {
@@ -51,11 +50,18 @@ async function tick() {
       );
   }
 }
-export async function startWorker() {
+// Start once per long-running Next.js process, including during dev reloads.
+const runtime = globalThis as typeof globalThis & { northbankWorker?: boolean };
+export function startWorker() {
+  if (runtime.northbankWorker) return;
+  runtime.northbankWorker = true;
+  void schedule();
+}
+async function schedule() {
   try {
     await tick();
   } catch {
     console.error("Worker storage unavailable");
   }
-  setTimeout(startWorker, Number(process.env.TICK_MS || 950));
+  setTimeout(schedule, Number(process.env.TICK_MS || 950));
 }

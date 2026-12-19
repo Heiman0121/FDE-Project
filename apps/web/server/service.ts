@@ -13,7 +13,7 @@ import {
   type Run,
   type Purchase,
 } from "./domain";
-import { wait } from "./runner";
+import { wait } from "./timing";
 export function view(r: Run) {
   return {
     run: r.id,
