@@ -23,3 +23,6 @@ services/investigator/*.sqlite*
 services/investigator/.pytest_cache/
 services/investigator/__pycache__/
 .ruff_cache/
+apps/web/.next/
+apps/web/out/
+apps/web/node_modules/

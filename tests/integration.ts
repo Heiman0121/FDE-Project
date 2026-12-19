@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { View } from "../server/service";
+import type { View } from "../apps/web/server/service";
 const dir = mkdtempSync(join(tmpdir(), "course-test-"));
 const url = "http://127.0.0.1:4357/api";
 function boot(engine = "rust") {
-  return Bun.spawn(["bun", "server/main.ts"], {
+  return Bun.spawn(["bun", "apps/web/server/main.ts"], {
     env: {
       ...process.env,
       LOCAL_DB: dir,

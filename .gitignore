@@ -130,6 +130,7 @@ __pycache__/
 
 # Northbank build, local sandbox and test files
 /out/
+/apps/web/out/
 /.data/
 /services/recovery/target/
 .env*

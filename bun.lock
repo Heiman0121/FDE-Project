@@ -4,6 +4,19 @@
   "workspaces": {
     "": {
       "name": "course-recovery",
+      "devDependencies": {
+        "@playwright/test": "^1.66.1",
+        "@types/bun": "^1.4.5",
+        "@types/express": "^5.0.6",
+        "@types/node": "24",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "prettier": "^3.10.3",
+        "typescript": "^7.1.2",
+      },
+    },
+    "apps/web": {
+      "name": "@northbank/web",
       "dependencies": {
         "@fontsource-variable/inter": "^5.3.2",
         "@fontsource-variable/manrope": "^5.3.2",
@@ -21,16 +34,6 @@
         "sharp": "^0.35.6",
         "tailwindcss": "^4.3.5",
         "zod": "^4.6.7",
-      },
-      "devDependencies": {
-        "@playwright/test": "^1.66.1",
-        "@types/bun": "^1.4.5",
-        "@types/express": "^5.0.6",
-        "@types/node": "24",
-        "@types/react": "^19.3.4",
-        "@types/react-dom": "^19.3.0",
-        "prettier": "^3.10.3",
-        "typescript": "^7.1.2",
       },
     },
     "packages/contracts": {
@@ -168,6 +171,8 @@
     "@northbank/contracts": ["@northbank/contracts@workspace:packages/contracts"],
 
     "@northbank/database": ["@northbank/database@workspace:packages/database"],
+
+    "@northbank/web": ["@northbank/web@workspace:apps/web"],
 
     "@playwright/test": ["@playwright/test@1.66.1", "", { "dependencies": { "playwright": "1.66.1" }, "bin": { "playwright": "cli.js" } }, "sha512-JDVkFvGJAOGyod8pCw6ts/Xz/IWaL0zo9VFLMRwZhrHocq2jEohmLJo1urZBTISHj2OGodaJX9y+O5Jpi85TgA=="],
 

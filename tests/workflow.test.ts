@@ -10,9 +10,9 @@ import {
   classify,
   type Scenario,
   type Purchase,
-} from "../server/domain";
-import { replay } from "../server/recordings";
-import { advance, tsStep, rustStep } from "../server/worker";
+} from "../apps/web/server/domain";
+import { replay } from "../apps/web/server/recordings";
+import { advance, tsStep, rustStep } from "../apps/web/server/worker";
 function prepare(s: Scenario = "enrolment") {
   const r = newRun(),
     p = checkout(r, "DAT101");

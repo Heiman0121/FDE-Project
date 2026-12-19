@@ -109,7 +109,7 @@ app.get("/api/benchmarks", async (req, res) => {
   res.sendFile(resolve("services/investigator/results.json"));
 });
 app.use("/api", (_req, res) => res.sendStatus(404));
-app.use(express.static("out"));
+app.use(express.static("apps/web/out"));
 app.use(
   (
     _err: unknown,

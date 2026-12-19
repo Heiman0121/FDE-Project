@@ -10,24 +10,24 @@ WORKDIR /app
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 COPY package.json bun.lock bunfig.toml ./
 COPY packages ./packages
+COPY apps/web/package.json ./apps/web/
 RUN bun install --frozen-lockfile
-COPY app ./app
-COPY server ./server
-COPY next.config.mjs postcss.config.mjs tsconfig.json ./
+COPY apps/web ./apps/web
+COPY tsconfig.json ./
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN bun run next build
+RUN bun run next build apps/web
 
 FROM bun AS web
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
 COPY --from=rust /worker/target/release/recovery /usr/local/bin/recovery
-COPY --from=build /app/out ./out
+COPY --from=build /app/apps/web/out ./apps/web/out
 COPY --from=build /app/node_modules ./node_modules
-COPY server ./server
+COPY apps/web/server ./apps/web/server
 COPY packages ./packages
 COPY services/investigator/results.json ./services/investigator/results.json
 COPY package.json ./
 ENV HOST=0.0.0.0 ENGINE_PATH=/usr/local/bin/recovery
 USER bun
 EXPOSE 4317
-CMD ["bun","server/main.ts"]
+CMD ["bun","apps/web/server/main.ts"]

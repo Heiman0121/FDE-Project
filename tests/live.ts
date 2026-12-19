@@ -1,7 +1,7 @@
 // Exercise the real protected FastAPI application with provider transport stubbed.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import type { View } from "../server/service";
+import type { View } from "../apps/web/server/service";
 const shared = randomUUID(),
   presenter = randomUUID();
 const env = {
@@ -15,7 +15,7 @@ const env = {
   DETECTION_SECONDS: "5",
   PORT: "4362",
 };
-const api = Bun.spawn(["bun", "server/main.ts"], {
+const api = Bun.spawn(["bun", "apps/web/server/main.ts"], {
   env,
   stdout: "inherit",
   stderr: "inherit",
