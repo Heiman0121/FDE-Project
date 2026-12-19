@@ -29,7 +29,7 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import type { View } from "../server/service";
-import { catalog, policy, type Action } from "../server/domain";
+import { catalog, policy, type Action } from "@northbank/contracts";
 import Artwork from "./art";
 import Benchmark from "./benchmark";
 type Item = View["items"][number];

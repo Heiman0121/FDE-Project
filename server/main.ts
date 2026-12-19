@@ -1,11 +1,12 @@
+import { request } from "@northbank/contracts/command";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { parseCookie } from "cookie";
 import { randomBytes, createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { newRun } from "./domain";
-import { view, command, prepareReport, receipt, request } from "./service";
-import { read, add, lock } from "./db";
+import { view, command, prepareReport, receipt } from "./service";
+import { read, add, lock } from "@northbank/database";
 import { startWorker } from "./runner";
 const app = express();
 app.disable("x-powered-by");
@@ -92,16 +93,14 @@ app.post(
       res.json(out);
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
-      res
-        .status(409)
-        .json({
-          error:
-            /^(Use a sample|Invalid access|Select an available|This plan|Reference mismatch|Receipt could|Staff review)/.test(
-              message,
-            )
-              ? message
-              : "Request unavailable. Refresh your session and try again.",
-        });
+      res.status(409).json({
+        error:
+          /^(Use a sample|Invalid access|Select an available|This plan|Reference mismatch|Receipt could|Staff review)/.test(
+            message,
+          )
+            ? message
+            : "Request unavailable. Refresh your session and try again.",
+      });
     }
   },
 );

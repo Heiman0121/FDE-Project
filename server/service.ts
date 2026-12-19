@@ -1,3 +1,4 @@
+import type { Command } from "@northbank/contracts/command";
 import sharp from "sharp";
 import { z } from "zod";
 import { timingSafeEqual } from "node:crypto";
@@ -62,34 +63,6 @@ export async function receipt(p: Purchase) {
     '</text><text x="40" y="275">Simulation only · No money transferred</text></g></svg>';
   return (await sharp(Buffer.from(svg)).png().toBuffer()).toString("base64");
 }
-export const request = z
-  .object({
-    run: z.string(),
-    id: z.string().optional(),
-    kind: z.enum([
-      "reset",
-      "role",
-      "checkout",
-      "pay",
-      "report",
-      "approve",
-      "event",
-      "fault",
-      "live",
-    ]),
-    key: z.string().max(200).optional(),
-    role: z.enum(["student", "staff"]).optional(),
-    version: z.string().optional(),
-    course: z.string().optional(),
-    scenario: z.enum(["pending", "enrolment", "missing", "healthy"]).optional(),
-    event: z.enum(["success", "refund", "appeared"]).optional(),
-    fault: z.enum(["lost", "down", "transient", "unknown", "none"]).optional(),
-    text: z.string().max(400).optional(),
-    ref: z.string().max(50).optional(),
-    image: z.string().max(180000).optional(),
-  })
-  .strict();
-type Command = z.infer<typeof request>;
 export async function prepareReport(r: Run, c: Command) {
   if (r.role !== "student" || c.kind !== "report" || r.id !== c.run) return;
   if (c.image !== undefined) {

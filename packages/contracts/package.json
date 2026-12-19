@@ -1,0 +1,12 @@
+{
+  "name": "@northbank/contracts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./command": "./command.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

@@ -8,7 +8,8 @@ FROM oven/bun:1.3.11 AS bun
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
-COPY package.json bun.lock ./
+COPY package.json bun.lock bunfig.toml ./
+COPY packages ./packages
 RUN bun install --frozen-lockfile
 COPY app ./app
 COPY server ./server
@@ -23,6 +24,7 @@ COPY --from=rust /worker/target/release/recovery /usr/local/bin/recovery
 COPY --from=build /app/out ./out
 COPY --from=build /app/node_modules ./node_modules
 COPY server ./server
+COPY packages ./packages
 COPY services/investigator/results.json ./services/investigator/results.json
 COPY package.json ./
 ENV HOST=0.0.0.0 ENGINE_PATH=/usr/local/bin/recovery

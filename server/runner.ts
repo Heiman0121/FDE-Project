@@ -1,4 +1,4 @@
-import { active, lock } from "./db";
+import { active, lock } from "@northbank/database";
 import { escalate, investigate, review, type Purchase } from "./domain";
 import { advance } from "./worker";
 import { livePlan } from "./live";
