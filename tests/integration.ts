@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { View } from "../apps/web/server/service";
 const dir = mkdtempSync(join(tmpdir(), "course-test-"));
 const url = "http://127.0.0.1:4357/api";
-function boot(engine = "rust") {
+function boot(engine: string, detectionSeconds: number) {
   return Bun.spawn(
     [
       "node",
@@ -23,8 +23,9 @@ function boot(engine = "rust") {
         ...process.env,
         NORTHBANK_ROOT: process.cwd(),
         LOCAL_DB: dir,
+        TRUST_PROXY: "0",
         PORT: "4357",
-        DETECTION_SECONDS: "1",
+        DETECTION_SECONDS: String(detectionSeconds),
         TICK_MS: "420",
         ENGINE: engine,
         PRESENTER_KEY: "",
@@ -59,7 +60,12 @@ async function client() {
     headers,
     body: "{}",
   });
-  const cookie = response.headers.get("set-cookie")!.split(";")[0];
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("cache-control")!, /no-store/);
+  const issued = response.headers.get("set-cookie")!;
+  assert.match(issued, /HttpOnly/i);
+  assert.match(issued, /SameSite=strict/i);
+  const cookie = issued.split(";")[0];
   const { run } = (await response.json()) as View;
   const get = async (path = "/state") =>
     fetch(url + path, { headers: { cookie } });
@@ -83,13 +89,36 @@ async function client() {
   };
   return { post, read, buy, get };
 }
-let proc = boot();
+// The first scenario is a student report. Keep the automatic detector outside
+// this phase so a slow first PNG render cannot pre-empt the receipt prompt.
+let proc = boot("rust", 3600);
 async function crash() {
   proc.kill("SIGKILL");
   await proc.exited;
 }
 try {
   await ready();
+  const headers = { "Content-Type": "application/json", "X-Sandbox": "1" };
+  async function reject(
+    body: string,
+    status: number,
+    extra: Record<string, string> = {},
+  ) {
+    const response = await fetch(url + "/command", {
+      method: "POST",
+      headers: { ...headers, ...extra },
+      body,
+    });
+    assert.equal(response.status, status);
+    assert.match(response.headers.get("cache-control")!, /no-store/);
+  }
+  await reject("{}", 403, { Origin: "https://unrelated.example" });
+  await reject("{}", 403, { "X-Sandbox": "0" });
+  await reject("{}", 403, { "Content-Type": "text/plain" });
+  await reject("{", 400);
+  await reject("{}", 400);
+  await reject(JSON.stringify({ image: "x".repeat(205000) }), 413);
+  await reject(JSON.stringify({ run: "invalid", kind: "reset" }), 401);
   const a = await client(),
     b = await client();
   const id = await a.buy("missing");
@@ -105,7 +134,7 @@ try {
     /reference/,
   );
   await a.post("approve", { id, version: "invalid" }, 409);
-  await Bun.sleep(910);
+  assert.equal(p.ticket, undefined);
   await Promise.all(
     Array.from({ length: 4 }, () => a.post("report", { ref: p.payment })),
   );
@@ -128,7 +157,8 @@ try {
   );
   await until(a.read, (r) => r.items[0].state === "Awaiting confirmation");
   await crash();
-  proc = boot(process.env.REVERT === "1" ? "ts" : "rust");
+  // After restart, exercise automatic detection immediately, without sleeping.
+  proc = boot(process.env.REVERT === "1" ? "ts" : "rust", 0);
   await ready();
   const final = (await until(a.read, (r) => r.items[0].state === "Resolved"))
     .items[0];
@@ -148,6 +178,16 @@ try {
   const auto = (
     await until(b.read, (v) => v.items.every((x) => x.state === "Review"))
   ).items.find((x) => x.id === second)!;
+  const existingTicket = auto.ticket;
+  assert.ok(existingTicket);
+  await b.post("role", { role: "student" });
+  const followup = await b.post("report", { id: second, text: "Check status" });
+  assert.equal(
+    followup.items.find((x) => x.id === second)?.ticket,
+    existingTicket,
+  );
+  assert.ok(followup.answer.includes(existingTicket));
+  await b.post("role", { role: "staff" });
   await b.post("event", { id: second, event: "success" });
   await b.post("approve", { id: second, version: auto.staff!.version }, 409);
   assert.equal(
@@ -160,8 +200,19 @@ try {
   await b.post("approve", { id: other.id, version: other.staff!.version }, 409);
   await b.post("event", { id: other.id, event: "success" }, 409);
   assert.equal((await b.read()).items.length, 0);
+  // A fresh process has a fresh counter. Forged forwarding headers cannot
+  // expand the local quota when no trusted reverse proxy was configured.
+  for (let attempt = 1; attempt <= 16; attempt++) {
+    const start = await fetch(url + "/start", {
+      method: "POST",
+      headers: { ...headers, "x-real-ip": "192.0.2." + attempt },
+      body: "{}",
+    });
+    assert.equal(start.status, attempt === 16 ? 429 : 200);
+    if (attempt === 16) assert.ok(Number(start.headers.get("retry-after")) > 0);
+  }
   console.log(
-    "PASS isolation, timed detection, approval race, hard restart, stale plans and reset",
+    "PASS request guards, throttling, isolation, timed detection, approval race, hard restart, stale plans and reset",
   );
 } finally {
   await crash();
