@@ -16,7 +16,7 @@ bun run build
 bun start
 ```
 
-Open [Northbank on this computer](http://127.0.0.1:4317). An existing build only needs `bun start`. The default server listens on loopback. Run one process per embedded database. The launch command serves the static Next.js build, so rebuild after frontend edits. Use `DATABASE_URL` to select a dedicated PostgreSQL database. The server creates a table named `runs`.
+Open [Northbank on this computer](http://127.0.0.1:4317). An existing build only needs `bun start`. The default server listens on loopback. Run one process per embedded database. Use `bun run dev` for Next.js hot reload after the first build. Rebuild the Rust binary after editing the engine. Stop the production server before starting development against the same embedded database. Use `DATABASE_URL` to select a dedicated PostgreSQL database. The server creates a table named `runs`.
 
 ## Three-minute interview demo
 
@@ -39,16 +39,39 @@ Open [Northbank on this computer](http://127.0.0.1:4317). An existing build only
 
 Try **Refund**, **Repeated outage** and **Unknown outcome** for staff escalation. Buy both same-price courses and ask a general question to exercise clarification. Use another private browser session to show isolation. **Reset** invalidates the old run and pending actions. The shared student and staff role switch is a simulation restricted to the visitor’s own run.
 
+## Workspace layout
+
+Run the Bun commands from the repository root.
+
+| Directory | Responsibility |
+| --- | --- |
+| [apps/web](apps/web) | Next.js App Router, student and staff views, API and worker scheduling |
+| [packages/contracts](packages/contracts) | Shared domain types, catalogue, policies and command schema |
+| [packages/database](packages/database) | PostgreSQL or PGlite session storage and transactional updates |
+| [services/investigator](services/investigator) | FastAPI tools, optional model adapters and benchmark results |
+| [services/recovery](services/recovery) | Rust execution and idempotency checks |
+| [infrastructure](infrastructure) | Multi-stage container build for Next.js and the Rust executable |
+
 ## How it works
 
 ![Boundaries](docs/boundaries.svg)
 
 - **Next.js, React, TypeScript, Tailwind and TanStack Query** render the portals. The client refreshes the authorised snapshot every 1.5 seconds and after actions. The timeline persists across reloads. Chat history is local to the open view.
-- **Express** derives student identity and amount from server state, serialises each run with a PostgreSQL row lock, and saves approval and execution state together. The visitor gets an opaque HTTP-only cookie, and every change must include the current run identifier. The database holds a short-lived aggregate per isolated run. This design trades large-scale reporting for simple, auditable demo transactions.
+- **Next.js Route Handlers** derive student identity and amount from server state, serialise each run with a PostgreSQL row lock, and save approval and execution state together. The visitor gets an opaque HTTP-only cookie, and every change must include the current run identifier. The database holds a short-lived aggregate per isolated run. This design trades large-scale reporting for simple, auditable demo transactions.
 - **Python, FastAPI and Pydantic** implement the optional read-only investigator. The model chooses the order of six scoped evidence tools. The service rejects incomplete evidence and unknown actions. Chat uses intent classification with replies grounded in the current case. Receipt extraction is limited to synthetic server-issued PNGs. Uploads must match one of this session’s sample files. A receipt can locate a payment but cannot establish eligibility.
 - **Public playback** uses hand-authored, versioned responses selected against current records and log signatures. It makes no provider requests. These fixtures are stand-ins for captured provider responses. Unsupported evidence cannot produce an actionable recommendation.
 - **Rust** owns execution. The API schedules a Rust process per transition, passes only the approved step state and stores the returned provider records, operation ledger and progress in one commit. The simulator represents one order, one gateway charge and one enrolment per checkout. Every operation is indexed by job and step. The complete remaining sequence must match verified records. One original attempt and at most two confirmed safe retries are allowed. Unknown outcomes escalate immediately.
 - **TypeScript** preserves the first-stage execution implementation for comparison and rollback. Stop the server before switching with `ENGINE=ts bun start`. Use the same database. Only one implementation runs per server. No separate queue, vector store or external workflow scheduler is required.
+
+The five [Route Handlers](apps/web/app/api) serve the portal on one origin. The [startup hook](apps/web/instrumentation.ts) schedules outstanding work when the Node.js process starts, including after a crash. Run this demo on a long-lived Node.js server with access to the Rust executable.
+
+| HTTP request | Behaviour |
+| --- | --- |
+| POST /api/start | Resume or create the isolated sandbox session |
+| GET /api/state | Return the current role’s view, or HTTP 204 when there is no active session |
+| POST /api/command | Validate and apply a command against the current run |
+| GET /api/receipts/[id] | Download the student’s sample receipt as a PNG |
+| GET /api/benchmarks | Read published results in staff mode |
 
 ![Lost response handling](docs/timeout.svg)
 

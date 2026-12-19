@@ -2,7 +2,7 @@
 
 ## Offline mode
 
-A default installation runs at [localhost](http://127.0.0.1:4317). Local PGlite files live under `.data/sandbox`. Set `DETECTION_SECONDS` to tune the 30-second investigation delay. The scheduler normally advances one step per run every 950 ms. Sessions expire after one hour. The API limits session creation and commands per IP. The benchmark file is accessible only from the simulated staff session.
+A default installation runs at [localhost](http://127.0.0.1:4317). Local PGlite files live under `.data/sandbox`. Set `DETECTION_SECONDS` to tune the 30-second investigation delay. The scheduler normally advances one step per run every 950 ms. Sessions expire after one hour. The API allows 240 requests, 60 commands and 15 starts per minute per bucket. Local requests share one bucket. For per-client limits set `TRUST_PROXY=1` only behind an ingress that overwrites `X-Real-IP` with the client address and blocks direct access to the application. Keep the default for direct local use. Counters are held in memory per Node.js process. The benchmark file is accessible only from the simulated staff session.
 
 ### Compose
 
@@ -15,7 +15,7 @@ Only run live mode if you intend to incur provider charges. Playback is the defa
 | Setting | Purpose |
 | --- | --- |
 | AGENT_KEY | Separate high-entropy secret shared only by server and investigator. Use at least 32 random bytes. |
-| PRESENTER_KEY | Independent high-entropy presenter credential for Express. Generate separately. |
+| PRESENTER_KEY | Independent high-entropy presenter credential for Next.js. Generate separately. |
 | PROVIDER | Select openai or anthropic. |
 | OPENAI_API_KEY or ANTHROPIC_API_KEY | Provider key, available to the Python process. |
 | OPENAI_MODEL or ANTHROPIC_MODEL | Explicit model ID supporting tool calls, image input and JSON responses. |
@@ -23,7 +23,7 @@ Only run live mode if you intend to incur provider charges. Playback is the defa
 | DAILY_USD | Positive UTC daily reservation limit. Defaults to zero. |
 | BUDGET_DB | Persistent SQLite path. Share the file between live CLI trials and the local agent when they should use one limit. |
 
-Generate independent secrets locally, for example with `openssl rand -hex 32` for each. Do not commit them. With native services export the investigator settings in the Python terminal and only the two application keys in the Express terminal. Start Python from the project root with `cd services/investigator && uv run --frozen uvicorn agent:app --host 127.0.0.1 --port 8751 --no-access-log`. Restart Express. Open **Recorded responses**, enter the presenter credential and start a fresh session. **Reset** returns to playback. The key grants access to a new synthetic run only. Invalid responses, missing sources, unavailable providers and depleted budgets fail closed.
+Generate independent secrets locally, for example with `openssl rand -hex 32` for each. Do not commit them. With native services export the investigator settings in the Python terminal and only the two application keys in the Next.js terminal. Start Python from the project root with `cd services/investigator && uv run --frozen uvicorn agent:app --host 127.0.0.1 --port 8751 --no-access-log`. Restart Next.js. Open **Recorded responses**, enter the presenter credential and start a fresh session. **Reset** returns to playback. The key grants access to a new synthetic run only. Invalid responses, missing sources, unavailable providers and depleted budgets fail closed.
 
 The client reserves the configured price for 32,000 input tokens and 750 output tokens per request before calling a provider. Reservations are retained on errors and timeouts. The app uses a conservative local estimate. Set hard account-side limits and verify current pricing before paid runs. A separate host or SQLite file has a separate limit. The mock transport checks do not validate account access, provider compatibility, actual performance or billing.
 
