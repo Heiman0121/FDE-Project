@@ -92,7 +92,7 @@ export function tsStep(input: Input) {
 }
 export function rustStep(input: Input): Input {
   const result = spawnSync(
-    process.env.ENGINE_PATH || "engine/target/debug/recovery",
+    process.env.ENGINE_PATH || "services/recovery/target/debug/recovery",
     [],
     {
       input: JSON.stringify(input),

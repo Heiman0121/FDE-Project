@@ -26,8 +26,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: bun install --frozen-lockfile
       - run: bun run build && bun run check
-      - run: cd engine && cargo fmt --check && cargo clippy -- -D warnings && cargo test
-      - run: cd agent && uv run --frozen pytest -q
+      - run: cd services/recovery && cargo fmt --check && cargo clippy -- -D warnings && cargo test
+      - run: cd services/investigator && uv run --frozen pytest -q
       - run: INCLUDE_RUST=1 bun test tests/workflow.test.ts
       - run: bun tests/integration.ts && REVERT=1 bun tests/integration.ts
       - run: bun tests/live.ts

@@ -59,8 +59,8 @@ The checkout, payment, enrolment and access records are simulated inside one tra
 ```sh
 bun run check
 INCLUDE_RUST=1 bun test tests/workflow.test.ts
-(cd engine && cargo fmt --check && cargo clippy -- -D warnings && cargo test)
-(cd agent && uv run --frozen pytest -q)
+(cd services/recovery && cargo fmt --check && cargo clippy -- -D warnings && cargo test)
+(cd services/investigator && uv run --frozen pytest -q)
 bun tests/integration.ts
 REVERT=1 bun tests/integration.ts
 bun tests/live.ts

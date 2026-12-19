@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "next build && cargo build --manifest-path engine/Cargo.toml --locked",
+    "build": "next build && cargo build --manifest-path services/recovery/Cargo.toml --locked",
     "start": "bun server/main.ts",
     "check": "tsc --noEmit",
     "test:browser": "playwright test",

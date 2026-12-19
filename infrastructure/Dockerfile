@@ -1,7 +1,7 @@
 FROM rust:1-bookworm AS rust
 WORKDIR /worker
-COPY engine/Cargo.* ./
-COPY engine/src ./src
+COPY services/recovery/Cargo.* ./
+COPY services/recovery/src ./src
 RUN cargo build --release --locked
 
 FROM oven/bun:1.3.11 AS bun
@@ -23,7 +23,7 @@ COPY --from=rust /worker/target/release/recovery /usr/local/bin/recovery
 COPY --from=build /app/out ./out
 COPY --from=build /app/node_modules ./node_modules
 COPY server ./server
-COPY agent/results.json ./agent/results.json
+COPY services/investigator/results.json ./services/investigator/results.json
 COPY package.json ./
 ENV HOST=0.0.0.0 ENGINE_PATH=/usr/local/bin/recovery
 USER bun

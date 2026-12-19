@@ -107,7 +107,7 @@ app.post(
 );
 app.get("/api/benchmarks", async (req, res) => {
   if ((await read(token(req)))?.role !== "staff") return res.sendStatus(403);
-  res.sendFile(resolve("agent/results.json"));
+  res.sendFile(resolve("services/investigator/results.json"));
 });
 app.use("/api", (_req, res) => res.sendStatus(404));
 app.use(express.static("out"));

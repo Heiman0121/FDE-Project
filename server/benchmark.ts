@@ -51,7 +51,7 @@ if (process.env.PAID_TRIALS === "yes" && !providers.length)
   throw Error("Set a provider and model");
 const split = process.env.SPLIT || "all";
 const repeats = Math.max(1, Number(process.env.REPEATS || 1));
-const file = "agent/results.json";
+const file = "services/investigator/results.json";
 function fixture(i: number) {
   const family = families[i % families.length];
   const id = "CASE-" + String(i).padStart(3, "0");
@@ -136,7 +136,7 @@ function fixture(i: number) {
 }
 function paid(provider: string, data: unknown) {
   const out = spawnSync("uv", ["run", "--frozen", "trial.py", provider], {
-    cwd: "agent",
+    cwd: "services/investigator",
     input: JSON.stringify(data),
     timeout: 60000,
     encoding: "utf8",

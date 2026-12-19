@@ -21,8 +21,8 @@ const api = Bun.spawn(["bun", "server/main.ts"], {
   stderr: "inherit",
 });
 const model = Bun.spawn(
-  ["uv", "run", "--frozen", "python", "../tests/fake_provider.py"],
-  { env, cwd: "agent", stdout: "inherit", stderr: "inherit" },
+  ["uv", "run", "--frozen", "python", "../../tests/fake_provider.py"],
+  { env, cwd: "services/investigator", stdout: "inherit", stderr: "inherit" },
 );
 const url = "http://127.0.0.1:4362/api";
 async function wait(fn: () => Promise<boolean>) {

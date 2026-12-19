@@ -131,7 +131,7 @@ __pycache__/
 # Northbank build, local sandbox and test files
 /out/
 /.data/
-/engine/target/
+/services/recovery/target/
 .env*
 !.env.example
 .venv/

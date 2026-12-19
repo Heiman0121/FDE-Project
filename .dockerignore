@@ -17,9 +17,9 @@ playwright-report/
 output/
 .playwright-cli/
 .git
-engine/target/
-agent/.venv/
-agent/*.sqlite*
-agent/.pytest_cache/
-agent/__pycache__/
+services/recovery/target/
+services/investigator/.venv/
+services/investigator/*.sqlite*
+services/investigator/.pytest_cache/
+services/investigator/__pycache__/
 .ruff_cache/

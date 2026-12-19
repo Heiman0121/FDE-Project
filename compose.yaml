@@ -13,7 +13,9 @@ services:
       timeout: 4s
       retries: 15
   web:
-    build: .
+    build:
+      context: .
+      dockerfile: infrastructure/Dockerfile
     ports:
       - "127.0.0.1:4317:4317"
     depends_on:
@@ -28,7 +30,7 @@ services:
       SECURE_COOKIE: ${SECURE_COOKIE:-0}
     restart: unless-stopped
   agent:
-    build: ./agent
+    build: ./services/investigator
     profiles: [live]
     volumes:
       - budget:/budget
